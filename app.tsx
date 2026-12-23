@@ -1,24 +1,29 @@
-import {render, Text} from 'ink';
-import { useState, useEffect } from 'react';
-
-const frames = ['⠋', '⠙', '⠹', '⠸'];
+import {render, Text, Box, useInput} from 'ink';
+import { useState } from 'react';
 
 function App() {
-  const [frameIndex, setFrameIndex] = useState(0);
+    const [text, setText] = useState('');
+    const [messages, setMessages] = useState<string[]>([]);
 
-  useEffect(()=> {
+    useInput((input, key) => {
+        if (key.return) {
+            setMessages(m => [...m, text]);
+            setText('');
+        } else if (key.backspace || key.delete) {
+            setText(t => t.slice(0, -1));
+        } else if (!key.ctrl && !key.meta) {
+            setText(t => t + input);
+        }
+    });
 
-    const intervalID = setInterval(() => {
-      setFrameIndex(f => f + 1);
-    }, 80);
-
-    return () => clearInterval(intervalID);
-
-  }, [])
-
-  return <Text>{
-    frames[frameIndex % frames.length]
-  }</Text>;
+    return (
+        <Box flexDirection="column">
+            {messages.map((m, i) => <Text key={i}>{m}</Text>)}
+            <Box borderStyle="round" paddingX={1}>
+            <Text>&gt; {text}█</Text>
+            </Box>
+        </Box>
+    );
 }
 
 render(<App />);
