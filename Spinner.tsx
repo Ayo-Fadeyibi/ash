@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 
 const frames = ['⠋', '⠙', '⠹', '⠸'];
 
-function Spinner() {
+export function Spinner() {
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(()=> {
@@ -20,5 +20,3 @@ function Spinner() {
     frames[frameIndex % frames.length]
   }</Text>;
 }
-
-render(<Spinner />);
