@@ -1,22 +1,32 @@
-import {render, Text} from 'ink';
+import {Text} from 'ink';
 import { useState, useEffect } from 'react';
 
-const frames = ['⠋', '⠙', '⠹', '⠸'];
+const owl = (eyes: string, body = '/)  )') =>
+  [' ,___,', ` ${eyes}`, ` ${body}`, ' -"-"-'].join('\n');
 
-export function Spinner() {
+const animations = {
+  idle: [owl('(O,O)'), owl('(O,O)'), owl('(O,O)'), owl('(-,-)')],
+  thinking: [owl('(O,o) *'), owl('(O,o)')],
+  tool: [owl('(O,O)', '/) [≡]')],
+  approval: [owl('(o,O)?')],
+};
+
+export type SpinnerStatus = keyof typeof animations;
+
+export function Spinner({status = 'thinking'}: {status?: SpinnerStatus}) {
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(()=> {
 
     const intervalID = setInterval(() => {
       setFrameIndex(f => f + 1);
-    }, 80);
+    }, 500);
 
     return () => clearInterval(intervalID);
 
   }, [])
 
-  return <Text>{
-    frames[frameIndex % frames.length]
-  }</Text>;
+  const frames = animations[status];
+
+  return <Text>{frames[frameIndex % frames.length]}</Text>;
 }
