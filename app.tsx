@@ -33,6 +33,9 @@ Commands:
   clear - Clear the chat history
 `
 
+const files = [...new Bun.Glob('**/*').scanSync('.')]
+  .filter(f => !f.startsWith('node_modules/') && !f.includes(' '));
+
 async function askOllama(messages: Message[], onText: (piece: string) => void) {
   const res = await fetch('http://localhost:11434/api/chat', {
     method: 'POST',
@@ -91,6 +94,12 @@ function App() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [thinking, setThinking] = useState(false);
     const [showCommands, setShowCommands] = useState(false);
+    const [selected, setSelected] = useState(0);
+
+    const query = text.match(/@(\S*)$/)?.[1];
+    const matches = query === undefined
+    ? []
+    : files.filter(f => f.toLowerCase().includes(query.toLowerCase())).slice(0, 5);
 
     async function send() {
         const command = text.trim();
@@ -129,11 +138,21 @@ function App() {
     }
 
     useInput((input, key) => {
-        if (key.return) {
+        if (matches.length > 0 && key.upArrow) {
+            setSelected(s => Math.max(0, s - 1));
+        } else if (matches.length > 0 && key.downArrow) {
+            setSelected(s => Math.min(4, s + 1));
+        } else if (matches.length > 0 && (key.return || key.tab)) {
+            const chosenFile = matches[selected];
+            setText(t => t.replace(/@\S*$/, `@${chosenFile}`));
+            setSelected(0);
+        } else if (key.return) {
             send();
         } else if (key.backspace || key.delete) {
+            setSelected(0);
             setText(t => t.slice(0, -1));
         } else if (!key.ctrl && !key.meta) {
+            setSelected(0);
             setText(t => t + input);
         }
     });
@@ -146,6 +165,14 @@ function App() {
             {showCommands && <Text>{listOfCommands}</Text>}
             <Box borderStyle="round" paddingX={1} width="100%">
             <Text>User &gt; {text}█</Text>
+            </Box>
+            <Box flexDirection="column" marginTop={1}>
+                <Text> {matches.length > 0 ? 'File suggestions (use arrow keys to navigate, enter/tab to select):' : ' '}</Text>
+                {matches.map((f, i) => (
+                    <Text key={f} color={i === selected ? 'green' : undefined}>
+                        {i === selected ? '>' : ' '} {f}
+                    </Text>
+                ))}
             </Box>
         </Box>
     );
