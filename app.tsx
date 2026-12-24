@@ -55,6 +55,20 @@ async function askOllama(messages: Message[], onText: (piece: string) => void) {
   }
 }
 
+async function addFiles(message: Message): Promise<Message> {
+  if (message.role !== 'user') return message;
+  let content = message.content;
+  for (const tag of message.content.match(/@\S+/g) ?? []) {
+    const name = tag.slice(1);
+    const file = Bun.file(name);
+    if (await file.exists()) {
+      const fileContent = await file.text();
+      content += `\n\n${name}:\n${fileContent}`;
+    }
+  }
+  return {...message, content};
+}
+
 function Intro() {
     const [frameIndex, setFrameIndex] = useState(0);
 
@@ -100,8 +114,9 @@ function App() {
         setShowCommands(false);
         setThinking(true);
         try {
+            const nextWithFiles = await Promise.all(next.map(addFiles));
             let reply = '';
-            await askOllama(next, piece => {
+            await askOllama(nextWithFiles, piece => {
                 reply += piece;
                 setMessages([...next, {role: 'assistant', content: reply}]);
             });
