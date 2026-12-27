@@ -1,7 +1,7 @@
 import {Text} from 'ink';
 import { useState, useEffect } from 'react';
 
-const animationFrames = [
+export const animationFrames = [
     `
    ,___,
    (-,-)     ash — agentic shell

@@ -2,10 +2,15 @@ import type {Message} from './types';
 
 const MODEL = 'ornith-1.5:9b';
 
+const SYSTEM = {
+  role: 'system',
+  content: `You are ash, a coding assistant in the terminal. You run locally through Ollama using the model ${MODEL}. You are not Claude and were not made by Anthropic.`,
+};
+
 export async function askOllama(messages: Message[], onText: (piece: string) => void) {
   const res = await fetch('http://localhost:11434/api/chat', {
     method: 'POST',
-    body: JSON.stringify({model: MODEL, messages, stream: true}),
+    body: JSON.stringify({model: MODEL, messages: [SYSTEM, ...messages], stream: true}),
   });
   if (!res.ok || !res.body) throw new Error(await res.text());
 
