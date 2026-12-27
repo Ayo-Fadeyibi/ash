@@ -1,30 +1,11 @@
 import {render, Text, Box, useInput} from 'ink';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {Spinner} from './Spinner';
-
-type Message = {role: 'user' | 'assistant'; content: string};
-const MODEL = 'ornith-1.5:9b';
-
-const animationFrames = [
-    `
-   ,___,
-   (-,-)     ash — agentic shell
-   /)  )     press ? for commands
-   -"-"-
-`,
-    `
-   ,___,
-   (o,o)     ash — agentic shell
-   /)  )     press ? for commands
-   -"-"-
-`,
-    `
-   ,___,
-   (O,O)     ash — agentic shell
-   /)  )     press ? for commands
-   -"-"-
-`,
-]
+import {Intro} from './Intro';
+import {FileSuggestions} from './FileSuggestions';
+import {askOllama} from './ollama';
+import {files, addFiles} from './files';
+import type {Message} from './types';
 
 const listOfCommands = `
 Commands:
@@ -32,62 +13,6 @@ Commands:
   q - Quit the application
   clear - Clear the chat history
 `
-
-const files = [...new Bun.Glob('**/*').scanSync('.')]
-  .filter(f => !f.startsWith('node_modules/') && !f.includes(' '));
-
-async function askOllama(messages: Message[], onText: (piece: string) => void) {
-  const res = await fetch('http://localhost:11434/api/chat', {
-    method: 'POST',
-    body: JSON.stringify({model: MODEL, messages, stream: true}),
-  });
-  if (!res.ok || !res.body) throw new Error(await res.text());
-
-  const decoder = new TextDecoder();
-  let buffer = '';
-  for await (const chunk of res.body) {
-    buffer += decoder.decode(chunk, {stream: true});
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      const data = JSON.parse(line) as {message?: Message; error?: string};
-      if (data.error) throw new Error(data.error);
-      if (data.message?.content) onText(data.message.content);
-    }
-  }
-}
-
-async function addFiles(message: Message): Promise<Message> {
-  if (message.role !== 'user') return message;
-  let content = message.content;
-  for (const tag of message.content.match(/@\S+/g) ?? []) {
-    const name = tag.slice(1);
-    const file = Bun.file(name);
-    if (await file.exists()) {
-      const fileContent = await file.text();
-      content += `\n\n${name}:\n${fileContent}`;
-    }
-  }
-  return {...message, content};
-}
-
-function Intro() {
-    const [frameIndex, setFrameIndex] = useState(0);
-
-    useEffect(() => {
-        if (frameIndex === animationFrames.length - 1) return; // last frame: stop
-
-        //This runs once which is better than setInterval which runs continously.
-        const timeout = setTimeout(() => {
-            setFrameIndex(prevIndex => prevIndex + 1);
-        }, 1000);
-
-        return () => clearTimeout(timeout);
-    }, [frameIndex]);
-
-    return <Text>{animationFrames[frameIndex]}</Text>;
-}
 
 function App() {
     const [text, setText] = useState('');
@@ -166,14 +91,7 @@ function App() {
             <Box borderStyle="round" paddingX={1} width="100%">
             <Text>User &gt; {text}█</Text>
             </Box>
-            <Box flexDirection="column" marginTop={1}>
-                <Text> {matches.length > 0 ? 'File suggestions (use arrow keys to navigate, enter/tab to select):' : ' '}</Text>
-                {matches.map((f, i) => (
-                    <Text key={f} color={i === selected ? 'green' : undefined}>
-                        {i === selected ? '>' : ' '} {f}
-                    </Text>
-                ))}
-            </Box>
+            <FileSuggestions matches={matches} selected={selected} />
         </Box>
     );
 }
