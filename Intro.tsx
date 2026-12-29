@@ -36,5 +36,5 @@ export function Intro() {
         return () => clearTimeout(timeout);
     }, [frameIndex]);
 
-    return <Text>{animationFrames[frameIndex]}</Text>;
+    return <Text color="yellow">{animationFrames[frameIndex]}</Text>;
 }

@@ -6,8 +6,8 @@ import {FileSuggestions} from './FileSuggestions';
 import {askOllama} from './ollama';
 import {askForEdit, Edit, files, addFiles} from './files';
 import type {Message} from './types';
-
-import {diffLines} from 'diff';
+import {MessageView} from './Message';
+import {EditPreview} from './EditPreview';
 
 const listOfCommands = `
 Commands:
@@ -59,10 +59,13 @@ function App() {
             setText('');
             setShowCommands(false);
             setThinking(true);
+            setMessages(next);
         try {
-            setEdit(await askForEdit(name, request));
+            const proposed = await askForEdit(name, request);
+            setMessages([...next, {role: 'assistant', content: `Proposed edit to ${name}`, edit: proposed}]);
+            setEdit(proposed);
         } catch (error) {
-            setMessages([...messages, {role: 'assistant', content: `Error: ${error}`}]);
+            setMessages([...next, {role: 'assistant', content: `Error: ${error}`}]);
         } finally {
             setThinking(false);
         }
@@ -93,6 +96,8 @@ function App() {
             if (input === 'y') {
                 Bun.write(edit.name, edit.after);
             }
+            const outcome = input === 'y' ? `Saved ${edit.name}` : `Discarded the edit to ${edit.name}`;
+            setMessages(m => [...m, {role: 'assistant', content: outcome}]);
             setEdit(null);
             return;
         }
@@ -125,41 +130,43 @@ function App() {
     }
 
     // Ink can only redraw what is on screen, so show just the end of a reply while it arrives.
-    const width = process.stdout.columns || 80;
-    const tail = `assistant: ${streaming}`
+    const width = (process.stdout.columns || 80) - 2; // replies are indented by 2
+    const tail = streaming
         .split('\n')
         .flatMap(line => line.match(new RegExp(`.{1,${width}}`, 'g')) ?? [''])
-        .slice(-Math.max(3, (process.stdout.rows || 24) - 14))
+        .slice(-Math.max(3, (process.stdout.rows || 24) - 16))
         .join('\n');
 
     // <Static> prints each item once and never redraws it.
     const history = messages.length === 0 ? [] : [null, ...messages]; // null is the owl
 
+    const borderColor = edit ? 'yellow' : thinking ? 'gray' : 'cyan';
+
     return (
         <Box flexDirection="column">
             <Static key={session} items={history}>
-                {(m, i) => m
-                    ? <Text key={i}>{m.role}: {m.content}</Text>
-                    : <Text key={i}>{animationFrames.at(-1)}</Text>}
+                {(m, i) => !m
+                    ? <Text key={i} color="yellow">{animationFrames.at(-1)}</Text>
+                    : m.edit
+                    ? <EditPreview key={i} edit={m.edit} />
+                    : <MessageView key={i} {...m} />}
             </Static>
             {messages.length === 0 && <Intro />}
-            {streaming && <Text>{tail}</Text>}
+            {streaming && <MessageView role="assistant" content={tail} />}
             {statusContent}
-            {showCommands && <Text>{listOfCommands}</Text>}
-            <Box borderStyle="round" paddingX={1} width="100%">
-            <Text>User &gt; {text}█</Text>
-            </Box>
-            {edit && (
-                <Box flexDirection="column">
-                    <Text bold>{edit.name}</Text>
-                    {diffLines(edit.before, edit.after)
-                    .filter(part => part.added || part.removed)
-                    .map((part, i) => (
-                        <Text key={i} color={part.added ? 'green' : 'red'}>{part.value}</Text>
-                    ))}
-                    <Text>Save this change? (y/n)</Text>
+            {showCommands && (
+                <Box borderStyle="round" borderColor="gray" paddingX={1} alignSelf="flex-start">
+                    <Text>{listOfCommands.trim()}</Text>
                 </Box>
             )}
+            {edit && <Text color="yellow">Save changes to {edit.name}? (y/n)</Text>}
+            <Box borderStyle="round" borderColor={borderColor} paddingX={1} width="100%">
+                <Text>
+                    <Text bold color={borderColor}>❯ </Text>
+                    {text}█
+                    {!text && <Text dimColor> Ask anything, or edit @file</Text>}
+                </Text>
+            </Box>
             <FileSuggestions matches={matches} selected={selected} />
         </Box>
     );

@@ -10,7 +10,7 @@ const SYSTEM = {
 export async function askOllama(messages: Message[], onText: (piece: string) => void) {
   const res = await fetch('http://localhost:11434/api/chat', {
     method: 'POST',
-    body: JSON.stringify({model: MODEL, messages: [SYSTEM, ...messages], stream: true}),
+    body: JSON.stringify({model: MODEL, messages: [SYSTEM, ...messages.map(({role, content}) => ({role, content}))], stream: true}),
   });
   if (!res.ok || !res.body) throw new Error(await res.text());
 

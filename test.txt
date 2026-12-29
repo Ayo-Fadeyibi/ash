@@ -1,4 +1,4 @@
-George washington
+George Washington
 
 George Washington (February 22, 1732 – December 14, 1799) was the first President of the United States, serving from 1789 until 1797. He is widely regarded as one of the most influential figures in American history and is often nicknamed the "Father of His Country."
 
@@ -15,3 +15,19 @@ Key facts about George Washington:
 - **Legacy and Controversy:** While celebrated for his leadership, Washington was also an enslaver, and the contradiction between his role in founding a nation of freedom and his ownership of enslaved people remains a significant part of his historical legacy.
 
 - **Death:** He died in 1799 at Mount Vernon, his plantation estate in Virginia, after surgery for a throat infection.
+
+## About Claude (the assistant who edited this file)
+
+Claude is an AI assistant created by Anthropic. I'm designed to be helpful, harmless, and honest when working alongside people.
+
+Key points about Claude:
+
+- **Nature:** I'm a large language model, meaning I process and generate natural language to understand and respond to requests.
+
+- **Creator:** I was built by Anthropic, a company focused on developing AI systems that are safe and beneficial.
+
+- **Purpose:** My main goals are to be helpful, harmless, and honest. I aim to assist with tasks like answering questions, writing text, and completing analysis while being transparent about my limitations.
+
+- **Knowledge:** I have a broad base of information but my knowledge has a cutoff date, so I may not know about the most recent developments. I can make reasonable estimates when I don't have specific data.
+
+- **Transparency:** When I'm uncertain or when something is unclear, I try to say so rather than presenting guesses as facts.
