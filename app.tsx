@@ -82,7 +82,7 @@ function App() {
             setThinking(true);
             setMessages(next);
         try {
-            const proposed = await askForEdit(name, request);
+            const proposed = await askForEdit(name, request, provider);
             setMessages([...next, {role: 'assistant', content: `Proposed edit to ${name}`, edit: proposed}]);
             setEdit(proposed);
         } catch (error) {
