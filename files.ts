@@ -1,5 +1,6 @@
 import type {Message} from './types';
 import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 
 export const files = [...new Bun.Glob('**/*').scanSync('.')]
   .filter(f => !f.startsWith('node_modules/') && !f.includes(' '));
@@ -28,6 +29,7 @@ const editSchema = {
 export type Edit = {name: string; before: string; after: string};
 
 const CLAUDE_MODEL = 'claude-opus-5-6';
+const OPENAI_MODEL = 'gpt-6.2-sol';
 
 async function editPrompt(fileName: string, request: string) {
   const before = await Bun.file(fileName).text();
@@ -74,9 +76,26 @@ async function editWithOllama(fileName: string, request: string): Promise<Edit> 
   return {name: fileName, before, after};
 }
 
-export async function askForEdit(fileName: string, request: string, provider: 'local' | 'claude'): Promise<Edit> {
+async function editWithOpenAI(fileName: string, request: string): Promise<Edit> {
+  const {before, prompt} = await editPrompt(fileName, request);
+  const client = new OpenAI();
+  const response = await client.responses.create({
+    model: OPENAI_MODEL,
+    input: prompt,
+    store: false,
+    text: {format: {type: 'json_schema', name: 'file_edit', strict: true, schema: editSchema}},
+  });
+  if (response.status !== 'completed') throw new Error(`OpenAI didn't finish the edit (${response.status})`);
+  if (!response.output_text) throw new Error('OpenAI declined this request');
+  const after = (JSON.parse(response.output_text) as {content: string}).content;
+  return {name: fileName, before, after};
+}
+
+export async function askForEdit(fileName: string, request: string, provider: 'local' | 'claude' | 'openai'): Promise<Edit> {
   if (provider === 'claude') {
     return editWithClaude(fileName, request);
+  } else if (provider === 'openai') {
+    return editWithOpenAI(fileName, request);
   } else {
     return editWithOllama(fileName, request);
   }

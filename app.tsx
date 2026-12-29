@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {Spinner} from './Spinner';
 import {Intro, animationFrames} from './Intro';
 import {FileSuggestions} from './FileSuggestions';
-import {askOllama, askClaude} from './ollama';
+import {askModel} from './Models';
 import {askForEdit, Edit, files, addFiles} from './files';
 import type {Message} from './types';
 import {MessageView} from './Message';
@@ -23,6 +23,7 @@ Files:
 Model Providers:
   local                  Use the local Ollama model (default)
   claude                 Use the Claude model (requires API key)
+  chatgpt                Use the OpenAI model (requires API key)
 `
 
 function App() {
@@ -34,7 +35,7 @@ function App() {
     const [showCommands, setShowCommands] = useState(false);
     const [selected, setSelected] = useState(0);
     const [edit, setEdit] = useState<Edit | null>(null);
-    const [provider, setProvider] = useState<'local' | 'claude'>('local');
+    const [provider, setProvider] = useState<'local' | 'claude' | 'chatgpt'>('local');
 
     const query = text.match(/@(\S*)$/)?.[1];
     const matches = query === undefined
@@ -63,6 +64,13 @@ function App() {
 
         if (command === 'claude') {
             setProvider('claude');
+            setShowCommands(false);
+            setText('');
+            return;
+        }
+
+        if (command === 'chatgpt') {
+            setProvider('chatgpt');
             setShowCommands(false);
             setText('');
             return;
@@ -99,17 +107,10 @@ function App() {
         try {
             const nextWithFiles = await Promise.all(next.map(addFiles));
             let reply = '';
-            if (provider === 'claude') {
-                await askClaude(nextWithFiles, piece => {
-                    reply += piece;
-                    setStreaming(reply);
-                });
-            } else {
-                await askOllama(nextWithFiles, piece => {
-                    reply += piece;
-                    setStreaming(reply);
-                });
-            }
+            await askModel(nextWithFiles, provider, piece => {
+                reply += piece;
+                setStreaming(reply);
+            });
             setMessages([...next, {role: 'assistant', content: reply}]);
         } catch (error) {
             setMessages([...next, {role: 'assistant', content: `Error: ${error}`}]);

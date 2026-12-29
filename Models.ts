@@ -1,9 +1,10 @@
 import type {Message} from './types';
 import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 
 const CLAUDE_MODEL = 'claude-opus-5-6';
 
-export async function askClaude(messages: Message[], onText: (piece: string) => void) {
+async function askClaude(messages: Message[], onText: (piece: string) => void) {
   const client = new Anthropic();
   const stream = client.beta.messages.stream({
     model: CLAUDE_MODEL,
@@ -24,7 +25,7 @@ const SYSTEM = {
   content: `You are ash, a coding assistant in the terminal. You run locally through Ollama using the model ${MODEL}. You are not Claude and were not made by Anthropic.`,
 };
 
-export async function askOllama(messages: Message[], onText: (piece: string) => void) {
+async function askOllama(messages: Message[], onText: (piece: string) => void) {
   const res = await fetch('http://localhost:11434/api/chat', {
     method: 'POST',
     body: JSON.stringify({model: MODEL, messages: [SYSTEM, ...messages.map(({role, content}) => ({role, content}))], stream: true}),
@@ -43,5 +44,26 @@ export async function askOllama(messages: Message[], onText: (piece: string) => 
       if (data.error) throw new Error(data.error);
       if (data.message?.content) onText(data.message.content);
     }
+  }
+}
+
+const OPENAI_MODEL = 'gpt-6.2-sol';
+
+async function askOpenAI(messages: Message[], onText: (piece: string) => void) {
+  const client = new OpenAI();
+  const stream = client.responses.stream({model: OPENAI_MODEL, input: messages.map(({role, content}) => ({role, content})), store: false});
+  stream.on('response.output_text.delta', event => onText(event.delta));
+  const final = await stream.finalResponse();
+  if (final.status !== 'completed') throw new Error(`OpenAI didn't finish (${final.status})`);
+  if (!final.output_text) throw new Error('OpenAI declined this request');
+}
+
+export async function askModel(messages: Message[], provider: 'local' | 'claude' | 'openai', onText: (piece: string) => void) {
+  if (provider === 'claude') {
+    await askClaude(messages, onText);
+  } else if (provider === 'openai') {
+    await askOpenAI(messages, onText);
+  } else {
+    await askOllama(messages, onText);
   }
 }
