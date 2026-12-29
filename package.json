@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "diff": "^10.0.1",
     "ink": "^8.0.0",
     "react": "^19.3.1"

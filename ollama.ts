@@ -1,4 +1,21 @@
 import type {Message} from './types';
+import Anthropic from '@anthropic-ai/sdk';
+
+const CLAUDE_MODEL = 'claude-opus-5-6';
+
+export async function askClaude(messages: Message[], onText: (piece: string) => void) {
+  const client = new Anthropic();
+  const stream = client.beta.messages.stream({
+    model: CLAUDE_MODEL,
+    max_tokens: 64000,
+    messages: messages.map(({role, content}) => ({role, content})),
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+  });
+  stream.on('text', onText);
+  const final = await stream.finalMessage();
+  if (final.stop_reason === 'refusal') throw new Error('Claude declined this request');
+}
 
 const MODEL = 'ornith-1.5:9b';
 

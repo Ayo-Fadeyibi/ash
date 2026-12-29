@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {Spinner} from './Spinner';
 import {Intro, animationFrames} from './Intro';
 import {FileSuggestions} from './FileSuggestions';
-import {askOllama} from './ollama';
+import {askOllama, askClaude} from './ollama';
 import {askForEdit, Edit, files, addFiles} from './files';
 import type {Message} from './types';
 import {MessageView} from './Message';
@@ -19,6 +19,10 @@ Commands:
 Files:
   @file                  Attach a file to your message
   up/down, enter/tab     Choose from the file suggestions
+
+Model Providers:
+  local                  Use the local Ollama model (default)
+  claude                 Use the Claude model (requires API key)
 `
 
 function App() {
@@ -30,6 +34,7 @@ function App() {
     const [showCommands, setShowCommands] = useState(false);
     const [selected, setSelected] = useState(0);
     const [edit, setEdit] = useState<Edit | null>(null);
+    const [provider, setProvider] = useState<'local' | 'claude'>('local');
 
     const query = text.match(/@(\S*)$/)?.[1];
     const matches = query === undefined
@@ -40,15 +45,31 @@ function App() {
         const command = text.trim();
         if (command === 'q') process.exit(0);
         if (!command || thinking) return;
+        
         if (command === '?') {
             setShowCommands(true);
             setText('');
             return;
         }
+
         if (command === 'clear') {
             process.stdout.write('\x1b[2J\x1b[3J\x1b[H'); 
             setMessages([]);
             setSession(n => n + 1);
+            setShowCommands(false);
+            setText('');
+            return;
+        }
+
+        if (command === 'claude') {
+            setProvider('claude');
+            setShowCommands(false);
+            setText('');
+            return;
+        }
+
+        if (command === 'local') {
+            setProvider('local');
             setShowCommands(false);
             setText('');
             return;
@@ -78,10 +99,17 @@ function App() {
         try {
             const nextWithFiles = await Promise.all(next.map(addFiles));
             let reply = '';
-            await askOllama(nextWithFiles, piece => {
-                reply += piece;
-                setStreaming(reply);
-            });
+            if (provider === 'claude') {
+                await askClaude(nextWithFiles, piece => {
+                    reply += piece;
+                    setStreaming(reply);
+                });
+            } else {
+                await askOllama(nextWithFiles, piece => {
+                    reply += piece;
+                    setStreaming(reply);
+                });
+            }
             setMessages([...next, {role: 'assistant', content: reply}]);
         } catch (error) {
             setMessages([...next, {role: 'assistant', content: `Error: ${error}`}]);
@@ -149,10 +177,10 @@ function App() {
                     ? <Text key={i} color="yellow">{animationFrames.at(-1)}</Text>
                     : m.edit
                     ? <EditPreview key={i} edit={m.edit} />
-                    : <MessageView key={i} {...m} />}
+                    : <MessageView provider={provider} key={i} {...m} />}
             </Static>
             {messages.length === 0 && <Intro />}
-            {streaming && <MessageView role="assistant" content={tail} />}
+            {streaming && <MessageView provider={provider} role="assistant" content={tail} />}
             {statusContent}
             {showCommands && (
                 <Box borderStyle="round" borderColor="gray" paddingX={1} alignSelf="flex-start">
